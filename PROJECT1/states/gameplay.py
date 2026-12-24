@@ -31,9 +31,129 @@ BOSS_NAMES = {
 }
 
 # ---------------------------------------------------------------------------
-# Goal / portal sprite
+# Goal sprites — one per level
 # ---------------------------------------------------------------------------
-class GoalPortal(pygame.sprite.Sprite):
+class SaiyanPodGoal(pygame.sprite.Sprite):
+    """Level 1 goal: Saiyan escape pod the player walks into to trigger boss."""
+    W, H = 100, 80
+
+    def __init__(self, x, y):
+        super().__init__()
+        self.image = pygame.Surface((self.W, self.H), pygame.SRCALPHA)
+        self.rect  = self.image.get_rect(bottomleft=(x, y + self.H))
+        self._tick = 0
+        self._draw()
+
+    def update(self, dt=0, **kwargs):
+        self._tick += 1
+        self._draw()
+
+    def _draw(self):
+        self.image.fill((0, 0, 0, 0))
+        W, H = self.W, self.H
+        # Hover bob
+        bob = int(3 * math.sin(math.radians(self._tick * 3)))
+
+        # Engine glow (animated)
+        for i in range(3):
+            gx = 6 - i * 5
+            gy = H // 2 + 10 + bob + i * 3
+            alpha = 200 - i * 50
+            gs = pygame.Surface((18, 18), pygame.SRCALPHA)
+            pygame.draw.circle(gs, (255, 140 - i * 30, 0, alpha), (9, 9), 9 - i * 2)
+            self.image.blit(gs, (gx - 9, gy - 9))
+
+        # Main body — white ellipse
+        pygame.draw.ellipse(self.image, (220, 220, 230), (8, 8 + bob, W - 16, H - 20))
+        pygame.draw.ellipse(self.image, (180, 180, 195), (12, 12 + bob, W - 24, H - 28))
+        # Highlight
+        pygame.draw.ellipse(self.image, (240, 240, 250), (14, 10 + bob, 36, 22))
+        # Hull seam
+        pygame.draw.line(self.image, (140, 140, 155),
+                         (8, H // 2 + bob), (W - 8, H // 2 + bob), 2)
+        # Viewport
+        pygame.draw.ellipse(self.image, (20, 30, 60),
+                            (W // 2 - 20, 14 + bob, 40, 30))
+        pygame.draw.ellipse(self.image, (40, 90, 160),
+                            (W // 2 - 16, 18 + bob, 32, 22))
+        # Window reflection
+        pygame.draw.ellipse(self.image, (120, 180, 230),
+                            (W // 2 - 10, 20 + bob, 12, 8))
+        # Pulsing outline glow
+        pulse = int(3 * math.sin(math.radians(self._tick * 4)))
+        glow_surf = pygame.Surface((W + 20, H + 20), pygame.SRCALPHA)
+        pygame.draw.ellipse(glow_surf, (200, 220, 255, 40 + pulse * 5),
+                            (4, 4, W + 12, H + 12))
+        self.image.blit(glow_surf, (-10, -10))
+
+
+class TimeMachineGoal(pygame.sprite.Sprite):
+    """Level 2 goal: Bulma's time machine."""
+    W, H = 110, 80
+
+    def __init__(self, x, y):
+        super().__init__()
+        self.image = pygame.Surface((self.W, self.H), pygame.SRCALPHA)
+        self.rect  = self.image.get_rect(bottomleft=(x, y + self.H))
+        self._tick = 0
+        self._draw()
+
+    def update(self, dt=0, **kwargs):
+        self._tick += 1
+        self._draw()
+
+    def _draw(self):
+        self.image.fill((0, 0, 0, 0))
+        W, H = self.W, self.H
+        bob = int(3 * math.sin(math.radians(self._tick * 3)))
+
+        # Exhaust glow (left side)
+        for i in range(3):
+            gx = 4 - i * 5
+            gy = H // 2 + 16 + bob
+            gs = pygame.Surface((16, 16), pygame.SRCALPHA)
+            pygame.draw.circle(gs, (100, 180, 255, 180 - i * 50), (8, 8), 8 - i * 2)
+            self.image.blit(gs, (gx - 8, gy - 8))
+
+        # Main capsule body
+        pygame.draw.ellipse(self.image, (200, 220, 60),
+                            (10, 18 + bob, W - 20, H - 30))
+        pygame.draw.ellipse(self.image, (160, 190, 40),
+                            (14, 22 + bob, W - 28, H - 38))
+        # Highlight
+        pygame.draw.ellipse(self.image, (230, 245, 120),
+                            (16, 20 + bob, 36, 20))
+        # Cockpit dome
+        pygame.draw.ellipse(self.image, (20, 50, 80),
+                            (W // 2 - 24, 2 + bob, 48, 34))
+        pygame.draw.ellipse(self.image, (40, 110, 180),
+                            (W // 2 - 20, 6 + bob, 40, 26))
+        # Window shine
+        pygame.draw.ellipse(self.image, (130, 190, 240),
+                            (W // 2 - 14, 8 + bob, 14, 10))
+        # Rotor hub + blades
+        cx_r, cy_r = W // 2, 2 + bob
+        pygame.draw.circle(self.image, (90, 90, 100), (cx_r, cy_r), 7)
+        for i in range(6):
+            ang = math.radians(i * 60 + self._tick * 4)
+            rx2 = cx_r + int(22 * math.cos(ang))
+            ry2 = cy_r + int(22 * math.sin(ang))
+            pygame.draw.line(self.image, (70, 70, 80), (cx_r, cy_r), (rx2, ry2), 3)
+        # Capsule Corp logo
+        pygame.draw.circle(self.image, (200, 50, 50),
+                           (W - 20, H // 2 + 10 + bob), 9)
+        pygame.draw.circle(self.image, (255, 255, 255),
+                           (W - 20, H // 2 + 10 + bob), 5)
+        # Pulsing glow
+        pulse = int(3 * math.sin(math.radians(self._tick * 4)))
+        glow_surf = pygame.Surface((W + 20, H + 20), pygame.SRCALPHA)
+        pygame.draw.ellipse(glow_surf, (180, 230, 100, 35 + pulse * 5),
+                            (4, 4, W + 12, H + 12))
+        self.image.blit(glow_surf, (-10, -10))
+
+
+class StarPortalGoal(pygame.sprite.Sprite):
+    """Level 3 goal: glowing star portal (original design)."""
     def __init__(self, x, y):
         super().__init__()
         self.image = pygame.Surface((32, 48), pygame.SRCALPHA)
@@ -52,12 +172,19 @@ class GoalPortal(pygame.sprite.Sprite):
             phase  = (self._tick * 3 + i * 40) % 360
             radius = 10 + int(5 * math.sin(math.radians(phase)))
             alpha  = 180 + int(60 * math.sin(math.radians(phase)))
-            s = pygame.Surface((radius*2, radius*2), pygame.SRCALPHA)
-            pygame.draw.circle(s, (255, 220, 50, alpha), (radius, radius), radius)
+            s = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+            pygame.draw.circle(s, (0, 200, 255, alpha), (radius, radius), radius)
             self.image.blit(s, (cx - radius, cy - radius))
-        # Star shape
-        pygame.draw.circle(self.image, (255, 255, 100), (cx, cy), 7)
+        pygame.draw.circle(self.image, (100, 230, 255), (cx, cy), 7)
         pygame.draw.circle(self.image, (255, 255, 255), (cx, cy), 3)
+
+
+# Goal class per level
+GOAL_CLASSES = {
+    1: SaiyanPodGoal,
+    2: TimeMachineGoal,
+    3: StarPortalGoal,
+}
 
 
 # ---------------------------------------------------------------------------
@@ -254,12 +381,12 @@ class Gameplay(BaseState):
         # Boss spawn point stored for later (level 3)
         self._boss_spawn = data.get("boss_spawn")
 
-        # Goal portal
-        # On level 3 the 'B' tile marks where the boss fight begins —
-        # place a goal portal there so the player has something to walk into.
+        # Goal object — class varies per level
+        # Level 3 has no 'G' tile, only a 'B' boss spawn; use that position for the goal.
         gpos = data["goal_pos"] or (self._boss_spawn if self.level_num == 3 else None)
         if gpos:
-            g = GoalPortal(*gpos)
+            GoalCls = GOAL_CLASSES[self.level_num]
+            g = GoalCls(*gpos)
             self.goals.add(g)
             self.all_sprites.add(g)
 
@@ -364,6 +491,11 @@ class Gameplay(BaseState):
         for sprite in self.all_sprites:
             draw_rect = self.camera.apply(sprite)
             screen.blit(sprite.image, draw_rect)
+
+        # Draw enemy projectile trails (drawn before the sprite so trail is behind)
+        for proj in self.enemy_projs:
+            if hasattr(proj, 'draw_trail'):
+                proj.draw_trail(screen, self.camera.offset)
 
         # Draw boss if active
         if self.boss and self.boss.alive():

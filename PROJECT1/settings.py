@@ -43,7 +43,7 @@ ALIEN_DAMAGE      = 15
 ALIEN_SHOOT_RATE  = 120          # frames between alien shots
 ALIEN_PROJ_SPEED  = 4
 ALIEN_PROJ_DAMAGE = 15
-ALIEN_PROJ_COLOR  = (200, 50, 200)
+ALIEN_PROJ_COLOR  = (0, 240, 240)     # bright cyan — readable on any background
 
 ENEMY_KNOCK_DURATION = 10        # frames of knockback after hit
 
@@ -55,7 +55,7 @@ CELL_SHOOT_RATE_P1        = 130
 CELL_SHOOT_RATE_P2        = 55
 CELL_PROJ_SPEED           = 5
 CELL_PROJ_DAMAGE          = 18
-CELL_PROJ_COLOR           = (80, 220, 80)
+CELL_PROJ_COLOR           = (100, 255, 80)   # bright lime green
 CELL_CONTACT_DAMAGE       = 20
 CELL_PHASE2_HP_THRESHOLD  = 0.5
 
@@ -67,7 +67,7 @@ FRIEZA_SHOOT_RATE_P1       = 150
 FRIEZA_SHOOT_RATE_P2       = 60
 FRIEZA_PROJ_SPEED          = 5
 FRIEZA_PROJ_DAMAGE         = 20
-FRIEZA_PROJ_COLOR          = (220, 100, 220)
+FRIEZA_PROJ_COLOR          = (255, 60, 255)  # hot magenta — readable on Namek purple
 FRIEZA_CONTACT_DAMAGE      = 25
 FRIEZA_PHASE2_HP_THRESHOLD = 0.5
 
@@ -79,7 +79,7 @@ BEERUS_SHOOT_RATE_P1       = 100
 BEERUS_SHOOT_RATE_P2       = 40
 BEERUS_PROJ_SPEED          = 7
 BEERUS_PROJ_DAMAGE         = 25
-BEERUS_PROJ_COLOR          = (255, 160, 0)
+BEERUS_PROJ_COLOR          = (255, 180, 0)   # gold/amber — readable on black space
 BEERUS_CONTACT_DAMAGE      = 30
 BEERUS_PHASE2_HP_THRESHOLD = 0.5
 
