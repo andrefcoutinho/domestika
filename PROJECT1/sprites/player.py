@@ -30,6 +30,10 @@ class Player(pygame.sprite.Sprite):
         self.invincible      = False
         self.invincible_timer = 0
 
+        # Jump state — allow up to 2 jumps (double jump)
+        self.jumps_left = 2
+        self._jump_key_held = False   # prevents holding UP from firing both jumps at once
+
         # Attack state
         self.anim_state        = self.IDLE
         self.attack_timer      = 0
@@ -55,10 +59,13 @@ class Player(pygame.sprite.Sprite):
             self.vel.x  = settings.PLAYER_SPEED
             self.facing = 1
 
-        # Jump
-        if (keys[pygame.K_SPACE] or keys[pygame.K_UP]) and self.on_ground:
-            self.vel.y    = settings.PLAYER_JUMP_FORCE
-            self.on_ground = False
+        # Jump — double jump: allowed any time jumps_left > 0, key must be freshly pressed
+        jump_pressed = keys[pygame.K_SPACE] or keys[pygame.K_UP]
+        if jump_pressed and not self._jump_key_held and self.jumps_left > 0:
+            self.vel.y       = settings.PLAYER_JUMP_FORCE
+            self.on_ground   = False
+            self.jumps_left -= 1
+        self._jump_key_held = jump_pressed
 
         # Ki blast — returns True if should fire
         fire_ki = False
@@ -147,6 +154,7 @@ class Player(pygame.sprite.Sprite):
                 self.rect.bottom = tile.rect.top
                 self.vel.y       = 0
                 self.on_ground   = True
+                self.jumps_left  = 2   # reset double jump on landing
             elif self.vel.y < 0:
                 self.rect.top  = tile.rect.bottom
                 self.vel.y     = 0
@@ -175,96 +183,120 @@ class Player(pygame.sprite.Sprite):
             self.invincible_timer = settings.PLAYER_INVINCIBLE_DURATION * 2
 
     def get_melee_rect(self) -> pygame.Rect:
-        """Returns the hitbox rect in world space for the current melee attack."""
+        """Returns the hitbox rect in world space for the current melee attack.
+        Sized to match PUNCH_REACH so it lines up with the visible fist."""
+        reach  = self.PUNCH_REACH + 10   # fist width included
+        height = 16                       # fist vertical size
+        y      = self.rect.top + self.height // 2 - 4   # arm_y in world space
         if self.facing == 1:
-            return pygame.Rect(self.rect.right, self.rect.top + 8,
-                               settings.MELEE_RANGE, self.height - 16)
+            return pygame.Rect(self.rect.left + self.width, y, reach, height)
         else:
-            return pygame.Rect(self.rect.left - settings.MELEE_RANGE, self.rect.top + 8,
-                               settings.MELEE_RANGE, self.height - 16)
+            return pygame.Rect(self.rect.right - self.width - reach, y, reach, height)
 
     # ------------------------------------------------------------------
     # Drawing
     # ------------------------------------------------------------------
+
+    # How far the punch fist extends beyond the body (pixels)
+    PUNCH_REACH = 26
+
     def _draw_self(self):
-        self.image.fill((0, 0, 0, 0))
+        import math
+
+        punching = self.anim_state == self.ATTACK and self.melee_active
+
+        # During a punch we need a wider canvas so the arm doesn't get clipped.
+        # The extra pixels go on the RIGHT side; we flip afterwards if facing left.
+        canvas_w = self.width + (self.PUNCH_REACH if punching else 0)
+        canvas_h = self.height
+
+        surf = pygame.Surface((canvas_w, canvas_h), pygame.SRCALPHA)
+
+        # Body origin is always at x=0 on the canvas (arm extends to the right)
+        W  = self.width   # body width — used for all body-relative coords
+        H  = canvas_h
 
         if not self._blink:
-            return   # blink off during invincibility
+            if self.image.get_size() != (canvas_w, canvas_h):
+                self.image = pygame.Surface((canvas_w, canvas_h), pygame.SRCALPHA)
+            self.image.fill((0, 0, 0, 0))
+            return
 
-        flip = self.facing == -1
-        surf = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-
-        W, H = self.width, self.height
+        gi_color   = (230, 110, 0)
+        boot_color = (20, 20, 180)
+        skin_color = (255, 220, 170)
+        arm_y      = H // 2 - 4
 
         # --- Legs ---
-        leg_color = (230, 110, 0)
-        pygame.draw.rect(surf, leg_color, (3,  H-20, 10, 20))
-        pygame.draw.rect(surf, leg_color, (W-13, H-20, 10, 20))
+        pygame.draw.rect(surf, gi_color,   (3,     H-20, 10, 20))
+        pygame.draw.rect(surf, gi_color,   (W-13,  H-20, 10, 20))
+        pygame.draw.rect(surf, boot_color, (1,     H-10, 12, 10))
+        pygame.draw.rect(surf, boot_color, (W-13,  H-10, 12, 10))
 
-        # Boots
-        boot_color = (20, 20, 180)
-        pygame.draw.rect(surf, boot_color, (1,  H-10, 12, 10))
-        pygame.draw.rect(surf, boot_color, (W-13, H-10, 12, 10))
-
-        # Walk animation: bob legs
+        # Walk leg bob
         if self.anim_state == self.RUN:
-            import math
             bob = int(4 * math.sin(pygame.time.get_ticks() * 0.015))
-            pygame.draw.rect(surf, leg_color, (3,  H-20+bob, 10, 20-bob))
-            pygame.draw.rect(surf, leg_color, (W-13, H-20-bob, 10, 20+bob))
+            pygame.draw.rect(surf, gi_color, (3,    H-20+bob,  10, 20-bob))
+            pygame.draw.rect(surf, gi_color, (W-13, H-20-bob,  10, 20+bob))
 
-        # --- Body (gi) ---
-        gi_color = (230, 110, 0)
-        pygame.draw.rect(surf, gi_color, (3, H//2-6, W-6, 22))
-
-        # Belt
-        pygame.draw.rect(surf, (100, 60, 0), (3, H//2+12, W-6, 5))
+        # --- Body ---
+        pygame.draw.rect(surf, gi_color,      (3, H//2-6, W-6, 22))
+        pygame.draw.rect(surf, (100, 60, 0),  (3, H//2+12, W-6, 5))   # belt
 
         # --- Arms ---
-        arm_y    = H//2 - 4
-        arm_color = gi_color
-        if self.anim_state == self.ATTACK:
-            # Extend front arm forward
-            if not flip:
-                pygame.draw.rect(surf, arm_color, (W-4, arm_y, 14, 8))  # extended right
-                pygame.draw.rect(surf, arm_color, (0,   arm_y, 8,  18)) # back arm
-            else:
-                pygame.draw.rect(surf, arm_color, (-10, arm_y, 14, 8))  # extended left
-                pygame.draw.rect(surf, arm_color, (W-8, arm_y, 8,  18)) # back arm
+        if punching:
+            # Back arm (left side of body, stays put)
+            pygame.draw.rect(surf, gi_color, (0, arm_y, 8, 18))
+            # Punching arm: upper arm + forearm extending right
+            pygame.draw.rect(surf, gi_color, (W - 8, arm_y,     8,  10))  # upper arm
+            pygame.draw.rect(surf, gi_color, (W - 2, arm_y + 2, self.PUNCH_REACH + 2, 8))  # forearm
+            # Fist
+            fist_x = W - 2 + self.PUNCH_REACH
+            fist_y = arm_y + 1
+            pygame.draw.rect(surf, skin_color, (fist_x, fist_y, 10, 10))
+            # Knuckle lines
+            for i in range(3):
+                pygame.draw.line(surf, (180, 120, 90),
+                                 (fist_x + 2 + i*3, fist_y + 1),
+                                 (fist_x + 2 + i*3, fist_y + 9), 1)
+        elif self.anim_state == self.ATTACK:
+            # Ki blast pose: back arm down, front arm extended straight
+            pygame.draw.rect(surf, gi_color, (0,    arm_y,     8, 18))  # back arm
+            pygame.draw.rect(surf, gi_color, (W-8,  arm_y - 2, 8, 10))  # upper
+            pygame.draw.rect(surf, gi_color, (W-4,  arm_y - 4, 6, 8))   # forearm angled up
+            # Glowing palm
+            glow = pygame.Surface((16, 16), pygame.SRCALPHA)
+            pygame.draw.circle(glow, (255, 230, 50, 200), (8, 8), 8)
+            surf.blit(glow, (W - 2, arm_y - 10))
         else:
-            pygame.draw.rect(surf, arm_color, (0,   arm_y, 8, 18))
-            pygame.draw.rect(surf, arm_color, (W-8, arm_y, 8, 18))
+            pygame.draw.rect(surf, gi_color, (0,   arm_y, 8, 18))
+            pygame.draw.rect(surf, gi_color, (W-8, arm_y, 8, 18))
 
         # --- Head ---
-        head_cx, head_cy = W//2, H//2 - 16
-        pygame.draw.circle(surf, (255, 220, 170), (head_cx, head_cy), 13)
-
-        # Eyes
-        eye_offset = 3 if not flip else -3
-        pygame.draw.circle(surf, (30, 30, 30), (head_cx - eye_offset - 2, head_cy - 2), 2)
-        pygame.draw.circle(surf, (30, 30, 30), (head_cx + eye_offset - 2, head_cy - 2), 2)
-
-        # Mouth
+        head_cx, head_cy = W // 2, H // 2 - 16
+        pygame.draw.circle(surf, skin_color, (head_cx, head_cy), 13)
+        pygame.draw.circle(surf, (30, 30, 30), (head_cx - 5, head_cy - 2), 2)
+        pygame.draw.circle(surf, (30, 30, 30), (head_cx + 5, head_cy - 2), 2)
         pygame.draw.arc(surf, (160, 80, 60),
-                        pygame.Rect(head_cx-5, head_cy+2, 10, 7),
-                        3.5, 6.0, 2)
+                        pygame.Rect(head_cx-5, head_cy+2, 10, 7), 3.5, 6.0, 2)
 
         # --- Spiky hair ---
-        hair_positions = [(-10,-14),(-5,-18),(0,-20),(5,-18),(10,-14),
-                          (-13,-8),(13,-8)]
-        for dx, dy in hair_positions:
-            pygame.draw.circle(surf, (20, 20, 20),
-                               (head_cx + dx, head_cy + dy), 7)
+        for dx, dy in [(-10,-14),(-5,-18),(0,-20),(5,-18),(10,-14),(-13,-8),(13,-8)]:
+            pygame.draw.circle(surf, (20, 20, 20), (head_cx+dx, head_cy+dy), 7)
 
-        # Ki blast charge glow when attacking
-        if self.anim_state == self.ATTACK and not flip:
-            glow = pygame.Surface((20, 20), pygame.SRCALPHA)
-            pygame.draw.circle(glow, (255, 230, 50, 160), (10, 10), 10)
-            surf.blit(glow, (W - 6, arm_y - 6))
-
-        # Flip if facing left
-        if flip:
+        # --- Flip if facing left ---
+        # When facing left the punch extends to the LEFT, so we flip the whole canvas.
+        if self.facing == -1:
             surf = pygame.transform.flip(surf, True, False)
 
-        self.image.blit(surf, (0, 0))
+        # Always keep self.image at canvas_w × canvas_h so the arm is visible,
+        # but never change self.rect (physics must stay body-sized at 28×48).
+        if self.image.get_size() != (canvas_w, canvas_h):
+            self.image = pygame.Surface((canvas_w, canvas_h), pygame.SRCALPHA)
+
+        self.image.fill((0, 0, 0, 0))
+
+        # When facing left, the extra punch pixels are on the left of the canvas
+        # after the flip — offset the blit so the body part still aligns with rect.topleft.
+        blit_x = self.PUNCH_REACH if (self.facing == -1 and punching) else 0
+        self.image.blit(surf, (blit_x, 0))

@@ -6,7 +6,7 @@ from level.loader import load_level
 from level.camera import Camera
 from sprites.player import Player
 from sprites.projectile import KiBlast
-from sprites.enemies import SoldierEnemy, NamekianEnemy, AlienEnemy, FriezaBoss
+from sprites.enemies import SoldierEnemy, NamekianEnemy, AlienEnemy, CellBoss, FriezaBoss, BeerusBoss
 from ui.hud import HUD
 
 # Enemy factory per level
@@ -14,6 +14,20 @@ ENEMY_CLASSES = {
     1: SoldierEnemy,
     2: NamekianEnemy,
     3: AlienEnemy,
+}
+
+# Boss per level
+BOSS_CLASSES = {
+    1: CellBoss,
+    2: FriezaBoss,
+    3: BeerusBoss,
+}
+
+# Boss name for the HUD bar label
+BOSS_NAMES = {
+    1: "CELL",
+    2: "FRIEZA",
+    3: "BEERUS",
 }
 
 # ---------------------------------------------------------------------------
@@ -47,45 +61,148 @@ class GoalPortal(pygame.sprite.Sprite):
 
 
 # ---------------------------------------------------------------------------
-# Transition overlay (black fade with level title)
+# Cutscene transition — Saiyan pod (1→2), Bulma's time machine (2→3),
+# plain fade for entering level 1 or after death.
 # ---------------------------------------------------------------------------
 class LevelTransition:
-    def __init__(self):
-        self.active   = False
-        self.timer    = 0
-        self.level    = 1
-        self._font    = None
+    # Phases: "fade_in" → "vehicle" → "fade_out" → done
+    PHASE_FADE_IN  = "fade_in"
+    PHASE_VEHICLE  = "vehicle"
+    PHASE_FADE_OUT = "fade_out"
 
-    def start(self, level_num: int):
-        self.active = True
-        self.timer  = settings.TRANSITION_DURATION
-        self.level  = level_num
-        self._font  = pygame.font.SysFont("arial", settings.UI_FONT_SIZE_LARGE, bold=True)
+    FADE_FRAMES    = 30
+    VEHICLE_FRAMES = 100
+
+    def __init__(self):
+        self.active  = False
+        self.level   = 1
+        self._font   = None
+        self._phase  = self.PHASE_FADE_IN
+        self._timer  = 0
+        self._vx     = 0   # vehicle x position
+        self._show_vehicle = False
+
+    def start(self, level_num: int, show_vehicle: bool = False):
+        self.active  = True
+        self.level   = level_num
+        self._phase  = self.PHASE_FADE_IN
+        self._timer  = self.FADE_FRAMES
+        self._show_vehicle = show_vehicle
+        self._vx     = -120   # start off-screen left
+        self._font   = pygame.font.SysFont("arial", settings.UI_FONT_SIZE_LARGE, bold=True)
+        self._font_sm = pygame.font.SysFont("arial", settings.UI_FONT_SIZE_SMALL)
 
     def update(self) -> bool:
-        """Returns True while still running."""
         if not self.active:
             return False
-        self.timer -= 1
-        if self.timer <= 0:
-            self.active = False
+        self._timer -= 1
+        if self._timer <= 0:
+            if self._phase == self.PHASE_FADE_IN:
+                if self._show_vehicle:
+                    self._phase = self.PHASE_VEHICLE
+                    self._timer = self.VEHICLE_FRAMES
+                else:
+                    self._phase = self.PHASE_FADE_OUT
+                    self._timer = self.FADE_FRAMES
+            elif self._phase == self.PHASE_VEHICLE:
+                self._phase = self.PHASE_FADE_OUT
+                self._timer = self.FADE_FRAMES
+            else:
+                self.active = False
+        # Scroll vehicle across screen during vehicle phase
+        if self._phase == self.PHASE_VEHICLE:
+            self._vx += (settings.WIDTH + 240) / self.VEHICLE_FRAMES
         return self.active
 
     def draw(self, surface):
         if not self.active:
             return
-        ratio    = self.timer / settings.TRANSITION_DURATION
-        # Fade in then out: alpha peaks at 0.5
-        alpha    = int(255 * (1 - abs(ratio - 0.5) * 2))
-        overlay  = pygame.Surface((settings.WIDTH, settings.HEIGHT))
+        W, H = settings.WIDTH, settings.HEIGHT
+        cx   = W // 2
+
+        if self._phase == self.PHASE_FADE_IN:
+            alpha = int(255 * (1 - self._timer / self.FADE_FRAMES))
+        elif self._phase == self.PHASE_FADE_OUT:
+            alpha = int(255 * (self._timer / self.FADE_FRAMES))
+        else:
+            alpha = 255
+
+        overlay = pygame.Surface((W, H))
         overlay.fill(settings.BLACK)
         overlay.set_alpha(alpha)
         surface.blit(overlay, (0, 0))
 
+        if alpha < 60:
+            return   # too transparent to see anything, skip text/vehicle
+
+        # Level title text
         theme = settings.LEVEL_THEMES.get(self.level, {})
         name  = theme.get("name", f"LEVEL {self.level}")
         label = self._font.render(f"LEVEL {self.level}  —  {name}", True, settings.WHITE)
-        surface.blit(label, label.get_rect(center=(settings.WIDTH//2, settings.HEIGHT//2)))
+        surface.blit(label, label.get_rect(center=(cx, H // 2)))
+
+        # Vehicle during vehicle phase
+        if self._phase == self.PHASE_VEHICLE:
+            vy = H // 2 - 80
+            vx = int(self._vx)
+            if self.level == 2:
+                self._draw_saiyan_pod(surface, vx, vy)
+                sub = self._font_sm.render("Heading to Namek…", True, (180, 180, 220))
+            else:
+                self._draw_time_machine(surface, vx, vy)
+                sub = self._font_sm.render("Bulma's time machine — destination: Space", True, (180, 220, 180))
+            surface.blit(sub, sub.get_rect(centerx=cx, y=H // 2 + 40))
+
+    # --- Vehicle drawers --------------------------------------------------
+    @staticmethod
+    def _draw_saiyan_pod(surface, x, y):
+        """Saiyan escape pod: a rounded white/grey sphere-ish capsule with a viewport."""
+        # Main body — white sphere-capsule
+        pygame.draw.ellipse(surface, (220, 220, 230), (x, y, 100, 80))
+        # Shading
+        pygame.draw.ellipse(surface, (180, 180, 190), (x+4, y+4, 92, 72))
+        pygame.draw.ellipse(surface, (220, 220, 230), (x+6, y+6, 60, 40))  # highlight
+        # Viewport (dome window, dark glass)
+        pygame.draw.ellipse(surface, (20, 30, 60),   (x+28, y+16, 44, 36))
+        pygame.draw.ellipse(surface, (40, 80, 140),  (x+32, y+20, 36, 28))
+        # Window reflection
+        pygame.draw.ellipse(surface, (100, 160, 220, 120), (x+34, y+22, 14, 10))
+        # Hull seam
+        pygame.draw.line(surface, (140, 140, 150), (x, y+40), (x+100, y+40), 2)
+        # Engine glow at the back (left side since flying right)
+        for i in range(3):
+            gx = x - 10 - i * 6
+            gy = y + 28 + i * 4
+            pygame.draw.circle(surface, (255, 140-i*30, 0), (gx, gy), 8 - i*2)
+
+    @staticmethod
+    def _draw_time_machine(surface, x, y):
+        """Bulma's time machine: yellow/green capsule corp capsule with rotor."""
+        # Main capsule body
+        pygame.draw.ellipse(surface, (200, 220, 60),  (x+10, y+10, 90, 60))
+        pygame.draw.ellipse(surface, (160, 190, 40),  (x+14, y+14, 82, 52))
+        pygame.draw.ellipse(surface, (230, 240, 120), (x+16, y+16, 40, 28))  # highlight
+        # Cockpit dome
+        pygame.draw.ellipse(surface, (20, 50, 80),    (x+30, y, 50, 36))
+        pygame.draw.ellipse(surface, (40, 100, 160),  (x+34, y+4, 42, 28))
+        # Window shine
+        pygame.draw.ellipse(surface, (120, 180, 240), (x+36, y+6, 16, 10))
+        # Rotor on top
+        for angle_deg in [0, 60, 120, 180, 240, 300]:
+            ang = math.radians(angle_deg)
+            rx1 = x + 55 + int(8  * math.cos(ang))
+            ry1 = y - 10 + int(8  * math.sin(ang))
+            rx2 = x + 55 + int(26 * math.cos(ang))
+            ry2 = y - 10 + int(26 * math.sin(ang))
+            pygame.draw.line(surface, (80, 80, 80), (rx1, ry1), (rx2, ry2), 3)
+        pygame.draw.circle(surface, (100, 100, 110), (x+55, y-10), 8)
+        # Capsule Corp logo circle
+        pygame.draw.circle(surface, (200, 50, 50), (x+76, y+36), 10)
+        pygame.draw.circle(surface, (255, 255, 255), (x+76, y+36), 6)
+        # Engine exhaust (right side — coming from the back)
+        for i in range(3):
+            pygame.draw.circle(surface, (100, 180, 255), (x - 6 - i*6, y+36), 7-i*2)
+
 
 
 # ---------------------------------------------------------------------------
@@ -149,9 +266,9 @@ class Gameplay(BaseState):
         # HUD
         self.hud = HUD()
 
-        # Transition
+        # Transition — show vehicle cutscene when entering levels 2 or 3
         self.transition = LevelTransition()
-        self.transition.start(self.level_num)
+        self.transition.start(self.level_num, show_vehicle=(self.level_num in (2, 3)))
 
         # Pause flag
         self._paused = False
@@ -193,7 +310,8 @@ class Gameplay(BaseState):
             if not self.player.dead:
                 px, py = self._get_player_spawn()
                 self.player.rect.topleft = (px, py)
-                self.player.vel = pygame.math.Vector2(0, 0)
+                self.player.vel         = pygame.math.Vector2(0, 0)
+                self.player.jumps_left  = 2
 
         # Player dead → game over
         if self.player.dead:
@@ -256,8 +374,9 @@ class Gameplay(BaseState):
         # if self.player.melee_active: ...
 
         # HUD (always on top)
-        boss_ref = self.boss if (self.boss and self.boss.alive()) else None
-        self.hud.draw(screen, self.player, self.level_num, boss=boss_ref)
+        boss_ref  = self.boss if (self.boss and self.boss.alive()) else None
+        boss_name = BOSS_NAMES.get(self.level_num, "BOSS")
+        self.hud.draw(screen, self.player, self.level_num, boss=boss_ref, boss_name=boss_name)
 
         # Transition overlay
         self.transition.draw(screen)
@@ -336,7 +455,8 @@ class Gameplay(BaseState):
         self.boss_active = True
         bx, by = self._boss_spawn if self._boss_spawn else (
             self.player.rect.x + 300, self.player.rect.y)
-        self.boss = FriezaBoss(bx, by)
+        BossCls  = BOSS_CLASSES.get(self.level_num, FriezaBoss)
+        self.boss = BossCls(bx, by)
         self.boss.projectiles = self.enemy_projs
         self.all_sprites.add(self.boss)
 

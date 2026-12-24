@@ -6,7 +6,7 @@ class HUD:
         self.font_sm = pygame.font.SysFont("arial", settings.UI_FONT_SIZE_SMALL, bold=True)
         self.font_md = pygame.font.SysFont("arial", settings.UI_FONT_SIZE_MEDIUM, bold=True)
 
-    def draw(self, surface, player, level_num: int, boss=None):
+    def draw(self, surface, player, level_num: int, boss=None, boss_name="BOSS"):
         # Semi-transparent HUD background bar
         bar_surf = pygame.Surface((settings.WIDTH, settings.HUD_HEIGHT), pygame.SRCALPHA)
         bar_surf.fill((0, 0, 0, 160))
@@ -48,21 +48,32 @@ class HUD:
 
         # --- Boss HP bar (if boss provided) ---
         if boss is not None:
-            self._draw_boss_bar(surface, boss)
+            self._draw_boss_bar(surface, boss, boss_name)
 
-    def _draw_boss_bar(self, surface, boss):
+    def _draw_boss_bar(self, surface, boss, boss_name="BOSS"):
         bw, bh = 400, 22
         bx = (settings.WIDTH - bw) // 2
         by = settings.HEIGHT - bh - 10
         ratio = max(0, boss.hp / boss.max_hp)
 
-        # Background
-        pygame.draw.rect(surface, (30, 0, 40), (bx, by, bw, bh), border_radius=5)
-        # Fill — purple for Frieza
-        bar_color = (200, 50, 220) if ratio > 0.5 else (255, 50, 50)
+        # Bar colors per boss
+        if boss_name == "CELL":
+            bar_color  = (60, 200, 60) if ratio > 0.5 else (255, 50, 50)
+            lbl_color  = (140, 255, 140)
+            bdr_color  = (100, 220, 100)
+        elif boss_name == "FRIEZA":
+            bar_color  = (200, 50, 220) if ratio > 0.5 else (255, 50, 50)
+            lbl_color  = (220, 150, 255)
+            bdr_color  = (200, 150, 220)
+        else:  # Beerus
+            bar_color  = (200, 140, 20) if ratio > 0.5 else (255, 50, 50)
+            lbl_color  = (255, 210, 80)
+            bdr_color  = (220, 180, 60)
+
+        pygame.draw.rect(surface, (20, 10, 30), (bx, by, bw, bh), border_radius=5)
         pygame.draw.rect(surface, bar_color,
                          (bx, by, int(bw * ratio), bh), border_radius=5)
-        pygame.draw.rect(surface, (200, 150, 220), (bx, by, bw, bh), 2, border_radius=5)
-        # Label
-        label = self.font_sm.render("FRIEZA", True, (220, 150, 255))
+        pygame.draw.rect(surface, bdr_color, (bx, by, bw, bh), 2, border_radius=5)
+
+        label = self.font_sm.render(boss_name, True, lbl_color)
         surface.blit(label, label.get_rect(centerx=settings.WIDTH//2, bottom=by - 2))

@@ -47,17 +47,41 @@ ALIEN_PROJ_COLOR  = (200, 50, 200)
 
 ENEMY_KNOCK_DURATION = 10        # frames of knockback after hit
 
-# --- Boss (Frieza) ---
-FRIEZA_HP           = 400
-FRIEZA_SPEED_P1     = 1.2
-FRIEZA_SPEED_P2     = 2.5
-FRIEZA_SHOOT_RATE_P1 = 150
-FRIEZA_SHOOT_RATE_P2 = 60
-FRIEZA_PROJ_SPEED    = 5
-FRIEZA_PROJ_DAMAGE   = 20
-FRIEZA_PROJ_COLOR    = (220, 100, 220)
-FRIEZA_CONTACT_DAMAGE = 25
-FRIEZA_PHASE2_HP_THRESHOLD = 0.5  # fraction of max HP
+# --- Boss: Cell (Level 1) ---
+CELL_HP                   = 300
+CELL_SPEED_P1             = 1.4
+CELL_SPEED_P2             = 2.8
+CELL_SHOOT_RATE_P1        = 130
+CELL_SHOOT_RATE_P2        = 55
+CELL_PROJ_SPEED           = 5
+CELL_PROJ_DAMAGE          = 18
+CELL_PROJ_COLOR           = (80, 220, 80)
+CELL_CONTACT_DAMAGE       = 20
+CELL_PHASE2_HP_THRESHOLD  = 0.5
+
+# --- Boss: Frieza (Level 2) ---
+FRIEZA_HP                  = 400
+FRIEZA_SPEED_P1            = 1.2
+FRIEZA_SPEED_P2            = 2.5
+FRIEZA_SHOOT_RATE_P1       = 150
+FRIEZA_SHOOT_RATE_P2       = 60
+FRIEZA_PROJ_SPEED          = 5
+FRIEZA_PROJ_DAMAGE         = 20
+FRIEZA_PROJ_COLOR          = (220, 100, 220)
+FRIEZA_CONTACT_DAMAGE      = 25
+FRIEZA_PHASE2_HP_THRESHOLD = 0.5
+
+# --- Boss: Beerus (Level 3) ---
+BEERUS_HP                  = 500
+BEERUS_SPEED_P1            = 1.6
+BEERUS_SPEED_P2            = 3.2
+BEERUS_SHOOT_RATE_P1       = 100
+BEERUS_SHOOT_RATE_P2       = 40
+BEERUS_PROJ_SPEED          = 7
+BEERUS_PROJ_DAMAGE         = 25
+BEERUS_PROJ_COLOR          = (255, 160, 0)
+BEERUS_CONTACT_DAMAGE      = 30
+BEERUS_PHASE2_HP_THRESHOLD = 0.5
 
 # --- Score ---
 SCORE_ENEMY_KILL = 100
