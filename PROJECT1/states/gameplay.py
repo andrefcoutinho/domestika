@@ -472,10 +472,9 @@ class Gameplay(BaseState):
         # Camera
         self.camera.update(self.player)
 
-        # Victory: boss dead (handled inside _check_ki_blast_hits and _check_melee_hits)
-        # Fallback check in case boss dies from other causes
+        # Fallback: boss died without being caught by collision checks
         if self.boss_active and self.boss is not None and not self.boss.alive():
-            self.game.change_state("victory", score=self.player.score)
+            self._on_boss_defeated()
             return
 
     # ------------------------------------------------------------------
@@ -531,13 +530,12 @@ class Gameplay(BaseState):
                 if proj.rect.colliderect(self.boss.rect):
                     died = self.boss.take_damage(proj.damage)
                     if died:
-                        self.player.score += settings.SCORE_BOSS_KILL
-                        self.game.change_state("victory", score=self.player.score)
+                        self._on_boss_defeated()
                         return
                     proj.kill()
 
     def _check_melee_hits(self, do_melee):
-        if not (self.player.melee_active):
+        if not self.player.melee_active:
             return
         melee_rect = self.player.get_melee_rect()
         for e in list(self.enemies):
@@ -549,8 +547,7 @@ class Gameplay(BaseState):
             if melee_rect.colliderect(self.boss.rect):
                 died = self.boss.take_damage(settings.MELEE_DAMAGE)
                 if died:
-                    self.player.score += settings.SCORE_BOSS_KILL
-                    self.game.change_state("victory", score=self.player.score)
+                    self._on_boss_defeated()
 
     def _check_enemy_contact(self):
         hits = pygame.sprite.spritecollide(self.player, self.enemies, False)
@@ -571,17 +568,22 @@ class Gameplay(BaseState):
             return
         hits = pygame.sprite.spritecollide(self.player, self.goals, False)
         if hits:
-            if self.level_num < 3:
-                # Advance to next level, carry player state
-                self.game.change_state("gameplay",
-                                       level=self.level_num + 1,
-                                       player=self.player)
-            else:
-                # Level 3: remove goal and spawn boss
-                for g in self.goals:
-                    g.kill()
-                self.goals.empty()
-                self._spawn_boss()
+            # Every level: remove the goal and spawn the boss.
+            # Advancing to the next level (or victory) happens when the boss dies.
+            for g in self.goals:
+                g.kill()
+            self.goals.empty()
+            self._spawn_boss()
+
+    def _on_boss_defeated(self):
+        """Called whenever the active boss dies."""
+        self.player.score += settings.SCORE_BOSS_KILL
+        if self.level_num < 3:
+            self.game.change_state("gameplay",
+                                   level=self.level_num + 1,
+                                   player=self.player)
+        else:
+            self.game.change_state("victory", score=self.player.score)
 
     def _spawn_boss(self):
         self.boss_active = True
