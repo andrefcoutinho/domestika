@@ -3,6 +3,7 @@ import math
 import settings
 from states.base_state import BaseState
 from ui.button import Button
+from sprites.sprite_loader import load_goku_sprite
 
 class Victory(BaseState):
     def enter(self, score=0, **kwargs):
@@ -13,6 +14,7 @@ class Victory(BaseState):
         self.font_md  = pygame.font.SysFont("arial", settings.UI_FONT_SIZE_MEDIUM, bold=True)
         self.font_sm  = pygame.font.SysFont("arial", settings.UI_FONT_SIZE_SMALL)
         self._tick    = 0
+        self.goku_image = load_goku_sprite((84, 130))
 
     def handle_events(self, events):
         for event in events:
@@ -68,30 +70,7 @@ class Victory(BaseState):
             pygame.draw.circle(s, (255, 240, 100, 180), (r, r), r)
             surface.blit(s, (ax - r, ay - r))
 
-        W, H = 28, 48
-
-        # Legs (spread power pose)
-        pygame.draw.rect(surface, (230, 110, 0), (cx-16, cy+6,  12, 20))
-        pygame.draw.rect(surface, (230, 110, 0), (cx+4,  cy+6,  12, 20))
-        # Boots
-        pygame.draw.rect(surface, (20, 20, 180), (cx-18, cy+22, 14, 8))
-        pygame.draw.rect(surface, (20, 20, 180), (cx+4,  cy+22, 14, 8))
-        # Body
-        pygame.draw.rect(surface, (230, 110, 0), (cx-14, cy-10, 28, 20))
-        # Belt
-        pygame.draw.rect(surface, (100, 60, 0), (cx-14, cy+8, 28, 5))
-        # Arms raised
-        pygame.draw.rect(surface, (230, 110, 0), (cx-26, cy-26, 12, 20))
-        pygame.draw.rect(surface, (230, 110, 0), (cx+14, cy-26, 12, 20))
-        # Head
-        pygame.draw.circle(surface, (255, 220, 170), (cx, cy-22), 14)
-        # Eyes (green — super saiyan)
-        pygame.draw.circle(surface, (50, 200, 50), (cx-5, cy-24), 3)
-        pygame.draw.circle(surface, (50, 200, 50), (cx+5, cy-24), 3)
-        # Golden hair (super saiyan)
-        for dx, dy in [(-10,-34),(-5,-38),(0,-40),(5,-38),(10,-34),
-                       (-14,-26),(14,-26),(-8,-36),(8,-36)]:
-            pygame.draw.circle(surface, (255, 220, 0), (cx+dx, cy+dy), 7)
-        # Smirk
-        pygame.draw.arc(surface, (160, 80, 60),
-                        pygame.Rect(cx-6, cy-16, 12, 8), 3.5, 6.0, 2)
+        surface.blit(
+            self.goku_image,
+            self.goku_image.get_rect(midbottom=(cx, cy + 65)),
+        )

@@ -6,7 +6,7 @@
 
 ```
 pip install pygame pyinstaller
-pyinstaller --name DragonBallPlatformer --onedir --windowed main.py
+pyinstaller --name DragonBallPlatformer --onedir --windowed --add-data "assets;assets" main.py
 ```
 
 The finished game will be in `dist/DragonBallPlatformer/`.
