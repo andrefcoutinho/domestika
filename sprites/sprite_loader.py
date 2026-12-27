@@ -76,6 +76,7 @@ def load_actor_walk_cycle(
     background_tolerance: int | None,
     background_color: tuple[int, int, int] | None = None,
     animation_frames: tuple[tuple[int, int, int, int], ...] | None = None,
+    animation_region: tuple[int, int, int, int] | None = None,
 ) -> tuple[SpriteDirection, SpriteDirection]:
     idle, idle_flash = load_actor_sprite(
         filename, frame, size, background_tolerance, background_color
@@ -95,6 +96,14 @@ def load_actor_walk_cycle(
         )
         walking = tuple(images[0] for images in cycle)
         walking_flash = tuple(images[1] for images in cycle)
+        if animation_region is not None:
+            region = pygame.Rect(animation_region)
+            if not idle.get_rect().contains(region):
+                raise ValueError(f"Animation region {animation_region} is outside the sprite")
+            walking = tuple(_replace_region(idle, frame, region) for frame in walking)
+            walking_flash = tuple(
+                _replace_region(idle_flash, frame, region) for frame in walking_flash
+            )
 
     normal_direction: SpriteDirection = (idle, idle_flash, walking, walking_flash)
     flipped_direction: SpriteDirection = (
@@ -104,6 +113,17 @@ def load_actor_walk_cycle(
         tuple(pygame.transform.flip(image, True, False) for image in walking_flash),
     )
     return normal_direction, flipped_direction
+
+
+def _replace_region(
+    base: pygame.Surface,
+    frame: pygame.Surface,
+    region: pygame.Rect,
+) -> pygame.Surface:
+    result = base.copy()
+    result.fill((0, 0, 0, 0), region)
+    result.blit(frame, region.topleft, region)
+    return result
 
 
 def load_goku_sprite(size: tuple[int, int]) -> pygame.Surface:

@@ -26,7 +26,8 @@ class Player(pygame.sprite.Sprite):
             (self.width, self.height),
             GOKU_BACKGROUND_TOLERANCE,
             GOKU_BACKGROUND_COLOR,
-            GOKU_WALK_FRAMES,
+            animation_frames=GOKU_WALK_FRAMES,
+            animation_region=(0, 31, self.width, self.height - 31),
         )
         self.image  = self._sprite_directions[0][0]
         self.rect   = self.image.get_rect(topleft=(x, y))
