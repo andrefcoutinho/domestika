@@ -220,9 +220,9 @@ class Player(pygame.sprite.Sprite):
     # ------------------------------------------------------------------
 
     # How far the punch fist extends beyond the body (pixels)
-    PUNCH_REACH = 26
-    PUNCH_FIST_WIDTH = 10
-    PUNCH_HEIGHT = 12
+    PUNCH_REACH = 12
+    PUNCH_FIST_WIDTH = 6
+    PUNCH_HEIGHT = 8
     PUNCH_EXTENSION = PUNCH_REACH + PUNCH_FIST_WIDTH
 
     def _draw_self(self):
@@ -259,45 +259,54 @@ class Player(pygame.sprite.Sprite):
         skin = (255, 213, 165)
         wristband = (12, 55, 222)
         arm_y = self.height // 2
+        canvas_width = self.width + self.PUNCH_EXTENSION
+        shoulder_x = self.width - 8
+        elbow_x = self.width + 4
+        wrist_x = self.width + self.PUNCH_REACH - 3
+        fist_x = self.width + self.PUNCH_REACH
         fist_rect = pygame.Rect(
-            self.width + self.PUNCH_REACH,
-            arm_y - 4,
+            fist_x,
+            arm_y - 3,
             self.PUNCH_FIST_WIDTH,
-            9,
+            self.PUNCH_HEIGHT,
         )
         arm_outline = [
-            (19, arm_y - 4), (29, arm_y - 5), (37, arm_y - 3),
-            (49, arm_y - 3), (56, arm_y - 5), (64, arm_y - 3),
-            (64, arm_y + 4), (57, arm_y + 5), (50, arm_y + 3),
-            (37, arm_y + 4), (29, arm_y + 6), (19, arm_y + 3),
+            (shoulder_x, arm_y - 2), (self.width + 1, arm_y - 3),
+            (elbow_x, arm_y - 2), (wrist_x, arm_y - 2),
+            (fist_x + 1, arm_y - 3), (canvas_width, arm_y - 2),
+            (canvas_width, arm_y + 2), (fist_x + 1, arm_y + 3),
+            (wrist_x, arm_y + 2), (elbow_x, arm_y + 2),
+            (self.width + 1, arm_y + 3), (shoulder_x, arm_y + 2),
         ]
         pygame.draw.polygon(self.image, outline, arm_outline)
         pygame.draw.polygon(
             self.image,
             sleeve,
-            [(19, arm_y - 3), (29, arm_y - 4), (37, arm_y - 2),
-             (37, arm_y + 1), (29, arm_y + 4), (19, arm_y + 2)],
+            [(shoulder_x, arm_y - 1), (self.width + 1, arm_y - 2),
+             (elbow_x, arm_y - 1), (elbow_x, arm_y + 1),
+             (self.width + 1, arm_y + 2), (shoulder_x, arm_y + 1)],
         )
         pygame.draw.polygon(
             self.image,
             skin,
-            [(35, arm_y - 2), (49, arm_y - 2), (55, arm_y - 4),
-             (58, arm_y - 2), (57, arm_y + 3), (50, arm_y + 2),
-             (47, arm_y + 1), (35, arm_y + 2)],
+            [(elbow_x - 1, arm_y - 1), (wrist_x - 1, arm_y - 1),
+             (fist_x + 1, arm_y - 2), (fist_x + 3, arm_y - 1),
+             (fist_x + 3, arm_y + 1), (fist_x + 1, arm_y + 2),
+             (wrist_x - 1, arm_y + 1), (elbow_x - 1, arm_y + 1)],
         )
-        pygame.draw.rect(self.image, wristband, (49, arm_y - 4, 4, 8))
+        pygame.draw.rect(self.image, wristband, (wrist_x, arm_y - 3, 3, 7))
         pygame.draw.rect(self.image, skin, fist_rect)
         pygame.draw.rect(self.image, outline, fist_rect, 1)
         pygame.draw.line(
             self.image,
             outline,
-            (fist_rect.left + 3, arm_y - 1),
+            (fist_rect.left + 2, arm_y - 1),
             (fist_rect.right - 2, arm_y - 1),
         )
         pygame.draw.line(
             self.image,
             outline,
-            (fist_rect.left + 3, arm_y + 2),
+            (fist_rect.left + 2, arm_y + 1),
             (fist_rect.right - 2, arm_y + 2),
         )
 
