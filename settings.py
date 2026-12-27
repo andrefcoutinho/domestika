@@ -12,7 +12,7 @@ GRAVITY   = 0.6
 MAX_FALL_SPEED = 18
 
 # --- Player ---
-PLAYER_SPEED      = 4
+PLAYER_SPEED      = 3
 PLAYER_JUMP_FORCE = -14
 PLAYER_MAX_HP     = 100
 PLAYER_LIVES      = 3

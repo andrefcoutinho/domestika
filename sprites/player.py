@@ -55,6 +55,8 @@ class Player(pygame.sprite.Sprite):
         self.anim_state        = self.IDLE
         self.attack_timer      = 0
         self.melee_active      = False
+        self.melee_hit_targets: set[pygame.sprite.Sprite] = set()
+        self.image_offset_x    = 0
         self.ki_blast_cooldown = 0
         self.melee_cooldown    = 0
 
@@ -99,6 +101,7 @@ class Player(pygame.sprite.Sprite):
             do_melee = True
             self.melee_cooldown = settings.MELEE_DURATION + 10
             self.melee_active   = True
+            self.melee_hit_targets.clear()
             self.attack_timer   = settings.MELEE_DURATION
             self.anim_state     = self.ATTACK
 
@@ -204,9 +207,9 @@ class Player(pygame.sprite.Sprite):
     def get_melee_rect(self) -> pygame.Rect:
         """Returns the hitbox rect in world space for the current melee attack.
         Sized to match PUNCH_REACH so it lines up with the visible fist."""
-        reach  = self.PUNCH_REACH + 10   # fist width included
-        height = 16                       # fist vertical size
-        y      = self.rect.top + self.height // 2 - 4   # arm_y in world space
+        reach  = self.PUNCH_EXTENSION
+        height = self.PUNCH_HEIGHT
+        y = self.rect.top + self.height // 2 - height // 2 + 1
         if self.facing == 1:
             return pygame.Rect(self.rect.left + self.width, y, reach, height)
         else:
@@ -218,17 +221,87 @@ class Player(pygame.sprite.Sprite):
 
     # How far the punch fist extends beyond the body (pixels)
     PUNCH_REACH = 26
+    PUNCH_FIST_WIDTH = 10
+    PUNCH_HEIGHT = 12
+    PUNCH_EXTENSION = PUNCH_REACH + PUNCH_FIST_WIDTH
 
     def _draw_self(self):
         if not self._blink:
-            self.image = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+            image_width = self.width + (
+                self.PUNCH_EXTENSION if self.melee_active else 0
+            )
+            self.image = pygame.Surface((image_width, self.height), pygame.SRCALPHA)
+            self.image_offset_x = (
+                -self.PUNCH_EXTENSION
+                if self.melee_active and self.facing == -1
+                else 0
+            )
             return
 
-        self.image = select_actor_image(
-            self._sprite_directions,
-            self.facing,
-            1,
-            self.anim_state == self.RUN,
-            self._animation_tick,
-            frame_duration=12,
+        self.image_offset_x = 0
+        if not self.melee_active:
+            self.image = select_actor_image(
+                self._sprite_directions,
+                self.facing,
+                1,
+                self.anim_state == self.RUN,
+                self._animation_tick,
+                frame_duration=12,
+            )
+            return
+
+        base = self._sprite_directions[0][0]
+        self.image = pygame.Surface(
+            (self.width + self.PUNCH_EXTENSION, self.height), pygame.SRCALPHA
         )
+        outline = (26, 33, 51)
+        sleeve = (203, 115, 0)
+        skin = (255, 213, 165)
+        wristband = (12, 55, 222)
+        arm_y = self.height // 2
+        fist_rect = pygame.Rect(
+            self.width + self.PUNCH_REACH,
+            arm_y - 4,
+            self.PUNCH_FIST_WIDTH,
+            9,
+        )
+        arm_outline = [
+            (19, arm_y - 4), (29, arm_y - 5), (37, arm_y - 3),
+            (49, arm_y - 3), (56, arm_y - 5), (64, arm_y - 3),
+            (64, arm_y + 4), (57, arm_y + 5), (50, arm_y + 3),
+            (37, arm_y + 4), (29, arm_y + 6), (19, arm_y + 3),
+        ]
+        pygame.draw.polygon(self.image, outline, arm_outline)
+        pygame.draw.polygon(
+            self.image,
+            sleeve,
+            [(19, arm_y - 3), (29, arm_y - 4), (37, arm_y - 2),
+             (37, arm_y + 1), (29, arm_y + 4), (19, arm_y + 2)],
+        )
+        pygame.draw.polygon(
+            self.image,
+            skin,
+            [(35, arm_y - 2), (49, arm_y - 2), (55, arm_y - 4),
+             (58, arm_y - 2), (57, arm_y + 3), (50, arm_y + 2),
+             (47, arm_y + 1), (35, arm_y + 2)],
+        )
+        pygame.draw.rect(self.image, wristband, (49, arm_y - 4, 4, 8))
+        pygame.draw.rect(self.image, skin, fist_rect)
+        pygame.draw.rect(self.image, outline, fist_rect, 1)
+        pygame.draw.line(
+            self.image,
+            outline,
+            (fist_rect.left + 3, arm_y - 1),
+            (fist_rect.right - 2, arm_y - 1),
+        )
+        pygame.draw.line(
+            self.image,
+            outline,
+            (fist_rect.left + 3, arm_y + 2),
+            (fist_rect.right - 2, arm_y + 2),
+        )
+
+        self.image.blit(base, (0, 0))
+        if self.facing == -1:
+            self.image = pygame.transform.flip(self.image, True, False)
+            self.image_offset_x = -self.PUNCH_EXTENSION

@@ -489,6 +489,8 @@ class Gameplay(BaseState):
         # Draw all sprites with camera offset
         for sprite in self.all_sprites:
             draw_rect = self.camera.apply(sprite)
+            if sprite is self.player:
+                draw_rect.x += self.player.image_offset_x
             screen.blit(sprite.image, draw_rect)
 
         # Draw enemy projectile trails (drawn before the sprite so trail is behind)
@@ -539,12 +541,20 @@ class Gameplay(BaseState):
             return
         melee_rect = self.player.get_melee_rect()
         for e in list(self.enemies):
-            if melee_rect.colliderect(e.rect):
+            if (
+                e not in self.player.melee_hit_targets
+                and melee_rect.colliderect(e.rect)
+            ):
+                self.player.melee_hit_targets.add(e)
                 died = e.take_damage(settings.MELEE_DAMAGE)
                 if died:
                     self.player.score += settings.SCORE_ENEMY_KILL
         if self.boss and self.boss.alive():
-            if melee_rect.colliderect(self.boss.rect):
+            if (
+                self.boss not in self.player.melee_hit_targets
+                and melee_rect.colliderect(self.boss.rect)
+            ):
+                self.player.melee_hit_targets.add(self.boss)
                 died = self.boss.take_damage(settings.MELEE_DAMAGE)
                 if died:
                     self._on_boss_defeated()
